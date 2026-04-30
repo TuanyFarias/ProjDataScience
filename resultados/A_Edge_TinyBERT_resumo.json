@@ -1,0 +1,17 @@
+{
+  "cenario": "A_Edge",
+  "modelo": "TinyBERT",
+  "pue": 1.0,
+  "acuracia": 0.95,
+  "f1_macro": 0.9014,
+  "kwh_real": 1.49e-06,
+  "co2_gramas": 0.000122,
+  "dist_emocoes": {
+    "joy": 29.3,
+    "sadness": 28.3,
+    "anger": 15.7,
+    "fear": 12.3,
+    "love": 9.3,
+    "surprise": 5.0
+  }
+}

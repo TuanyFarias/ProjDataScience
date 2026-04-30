@@ -1,0 +1,17 @@
+{
+  "cenario": "A_Edge",
+  "modelo": "DistilBERT",
+  "pue": 1.0,
+  "acuracia": 0.8528,
+  "f1_macro": 0.6736,
+  "kwh_real": 9.93e-06,
+  "co2_gramas": 0.000814,
+  "dist_emocoes": {
+    "joy": 36.3,
+    "sadness": 30.0,
+    "anger": 16.7,
+    "fear": 12.7,
+    "surprise": 4.0,
+    "disgust": 0.3
+  }
+}
