@@ -10,14 +10,13 @@ def salvar_resultado(saida, cenario, modelo_nome):
     """
     os.makedirs("resultados", exist_ok=True)
 
-    # CSV: uma linha por amostra — usado nos testes estatísticos
     df = pd.DataFrame(saida["resultados"])
     df["kwh_real_total"] = saida["kwh_real"]
     df["co2_gramas"]     = saida["co2"]
     nome_csv = f"resultados/{cenario}_{modelo_nome}.csv"
     df.to_csv(nome_csv, index=False)
 
-    # JSON: resumo de métricas — usado direto no texto do artigo
+
     resumo = {
         "cenario":       cenario,
         "modelo":        modelo_nome,

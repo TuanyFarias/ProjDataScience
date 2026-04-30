@@ -1,8 +1,3 @@
-# analise_completa.py
-# Dia 4 — Análise completa do projeto ML Trade-off
-# Execute com o venv ativo: python analise_completa.py
-# Pré-requisito: pasta resultados/ com os 9 CSVs gerados no Dia 3
-
 import os
 import glob
 import json
@@ -19,23 +14,27 @@ from sklearn.metrics import (
     confusion_matrix,
 )
 
-# ── Configuração inicial ──────────────────────────────────────────────────────
-# Cria as pastas de saída se não existirem
+# Configuração inicial 
+
 os.makedirs("figuras", exist_ok=True)
-os.makedirs("resultados/resumos", exist_ok=True)
 
-# Mapeamento de emoções — mesmo padrão usado no pipeline_medicao.py
 emotions = ["sadness", "joy", "love", "anger", "fear", "surprise"]
-LABEL_MAP = {e: i for i, e in enumerate(emotions)}
-
-# Cores padrão por cenário — usadas em todos os gráficos para consistência visual
-CORES_CENARIO = {
-    "A_Edge":       "#639922",  # verde
-    "B_Cloud_ef":   "#378ADD",  # azul
-    "C_Cloud_med":  "#BA7517",  # âmbar
+PUE_MAP = {
+    "A_Edge": 1.0,
+    "B_Cloud_ef": 1.1,
+    "C_Cloud_med": 1.5,
 }
 
-# Cores por modelo
+LABEL_MAP = {e: i for i, e in enumerate(emotions)}
+
+
+CORES_CENARIO = {
+    "A_Edge":       "#639922",  
+    "B_Cloud_ef":   "#378ADD",  #
+    "C_Cloud_med":  "#BA7517",  #
+}
+
+
 CORES_MODELO = {
     "TinyBERT":   "#639922",
     "DistilBERT": "#378ADD",
@@ -47,19 +46,18 @@ print("ANÁLISE COMPLETA — ML TRADE-OFF")
 print("=" * 60)
 
 
-# ── PARTE 1: Carregar e consolidar os CSVs ────────────────────────────────────
-# glob.glob encontra todos os CSVs na pasta resultados/
-# ignora subpastas como resultados/resumos/
-print("\n[1/6] Carregando CSVs...")
+# Carregar e consolidar os CSVs 
 
-arquivos = glob.glob("resultados/*.csv")
+print("\n[1/6] Carregando CSVs...")
+pasta_resultado = ("../resultados")
+arquivos = glob.glob("../resultados/*.csv")
 
 if not arquivos:
     print("ERRO: Nenhum CSV encontrado em resultados/")
     print("Rode primeiro o rodar_tudo.py para gerar os dados.")
     exit(1)
 
-# pd.concat empilha todos os DataFrames verticalmente numa tabela única
+
 df = pd.concat(
     [pd.read_csv(f) for f in arquivos],
     ignore_index=True
@@ -71,8 +69,8 @@ print(f"  Cenários: {df['cenario'].unique().tolist()}")
 print(f"  Modelos:  {df['modelo'].unique().tolist()}")
 
 
-# ── PARTE 2: Tabela mestra — resumo por modelo × cenário ─────────────────────
-# Uma linha por combinação — essa tabela vai direto para o artigo como Tabela 1
+# Tabela mestra
+
 print("\n[2/6] Gerando tabela mestra...")
 
 tabela = df.groupby(["modelo", "cenario"]).agg(
@@ -87,11 +85,11 @@ tabela = df.groupby(["modelo", "cenario"]).agg(
     n_amostras   = ("acerto",          "count"),  # total de amostras
 ).reset_index()
 
-# Calcula F1-score macro para cada combinação modelo × cenário
+
 f1_scores = []
 for _, row in tabela.iterrows():
     subset = df[(df.modelo == row["modelo"]) & (df.cenario == row["cenario"])]
-    # Converte emoção prevista para inteiro usando o mapa
+
     y_pred = subset["emocao_pred"].map(LABEL_MAP).fillna(-1).astype(int)
     y_real = subset["emocao_real"].map(LABEL_MAP).fillna(-1).astype(int)
     f1 = f1_score(y_real, y_pred, average="macro", zero_division=0)
@@ -99,7 +97,7 @@ for _, row in tabela.iterrows():
 
 tabela["f1_macro"] = f1_scores
 
-# Formata para exibição
+
 tabela_display = tabela.copy()
 tabela_display["acuracia"] = (tabela_display["acuracia"] * 100).round(1).astype(str) + "%"
 tabela_display["lat_media"] = tabela_display["lat_media"].round(1).astype(str) + " ms"
@@ -112,45 +110,47 @@ print(tabela_display[[
     "lat_media", "lat_std", "ram_media", "kwh", "co2"
 ]].to_string(index=False))
 
-# Salva a tabela em CSV para incluir no artigo
-tabela.to_csv("resultados/resumos/tabela_mestra.csv", index=False)
+
+tabela.to_csv(f"{pasta_resultado}/tabela_mestra.csv", index=False)
 print("\n  Salvo: resultados/resumos/tabela_mestra.csv")
 
 
-# ── PARTE 3: Testes estatísticos ─────────────────────────────────────────────
+# Estatística
 print("\n[3/6] Testes estatísticos...")
+
+df = df.dropna(subset=["modelo", "cenario", "latencia_ms"])
 
 resultados_stat = {}
 
-# 3A — Shapiro-Wilk: verifica normalidade da distribuição de latências
-# Se p < 0.05: não é normal → usa Mann-Whitney/Kruskal (correto para latência)
-# Se p >= 0.05: é normal → poderia usar t-test, mas Mann-Whitney ainda é válido
+
 print("\n  --- Shapiro-Wilk (normalidade das latências) ---")
 for cenario in df["cenario"].unique():
     for modelo in df["modelo"].unique():
         subset = df[(df.cenario == cenario) & (df.modelo == modelo)]["latencia_ms"]
         if len(subset) >= 3:
-            stat, p = shapiro(subset[:50])  # Shapiro funciona melhor com n <= 50
+            stat, p = shapiro(subset[:50])  
             normal = "normal" if p >= 0.05 else "não normal"
             print(f"  {modelo} | {cenario}: p={p:.4f} ({normal})")
 
-# 3B — Kruskal-Wallis: compara latência entre os 3 modelos no mesmo cenário
-# Pergunta: existe diferença significante entre pelo menos um par dos 3 modelos?
+
 print("\n  --- Kruskal-Wallis (latência entre modelos por cenário) ---")
-for cenario in df["cenario"].unique():
-    grupos = [
-        df[(df.modelo == m) & (df.cenario == cenario)]["latencia_ms"].values
-        for m in ["TinyBERT", "DistilBERT", "BERT-base"]
-        if len(df[(df.modelo == m) & (df.cenario == cenario)]) > 0
-    ]
+for cenario in df["cenario"].dropna().unique():
+    grupos = []
+
+    for m in ["TinyBERT", "DistilBERT", "BERT-base"]:
+        subset = df[
+            (df.modelo == m) & (df.cenario == cenario)
+        ]["latencia_ms"].dropna()
+
+        if len(subset) > 0:
+            grupos.append(subset.values)
+
     if len(grupos) >= 2:
         stat, p = kruskal(*grupos)
         sig = "SIGNIFICANTE" if p < 0.05 else "não significante"
         print(f"  {cenario}: H={stat:.2f}, p={p:.4f} → {sig}")
-        resultados_stat[f"kruskal_{cenario}"] = {"H": round(stat, 2), "p": round(p, 4)}
 
-# 3C — Mann-Whitney: compara latência entre cenários para cada modelo
-# Pergunta: a diferença entre Edge e Cloud é real ou pode ser coincidência?
+
 print("\n  --- Mann-Whitney (latência: Edge vs Cloud por modelo) ---")
 for modelo in df["modelo"].unique():
     edge  = df[(df.modelo == modelo) & (df.cenario == "A_Edge")]["latencia_ms"]
@@ -161,23 +161,22 @@ for modelo in df["modelo"].unique():
         print(f"  {modelo} | Edge vs Cloud ef: p={p:.4f} → {sig}")
         resultados_stat[f"mw_{modelo}_A_vs_B"] = {"U": round(stat, 2), "p": round(p, 4)}
 
-# 3D — Correlação de Spearman: relação entre acurácia e consumo energético
-# Pergunta: modelos mais precisos gastam proporcionalmente mais energia?
+
 print("\n  --- Correlação de Spearman (acurácia × kWh) ---")
 corr, p_corr = stats.spearmanr(tabela["acuracia"], tabela["kwh"])
 print(f"  rho={corr:.3f}, p={p_corr:.4f}")
 resultados_stat["spearman_acuracia_kwh"] = {"rho": round(corr, 3), "p": round(p_corr, 4)}
 
-# Salva resultados estatísticos em JSON para referenciar no artigo
-with open("resultados/resumos/testes_estatisticos.json", "w") as f:
+
+with open("../resultados/testes_estatisticos.json", "w") as f:
     json.dump(resultados_stat, f, indent=2, ensure_ascii=False)
 print("\n  Salvo: resultados/resumos/testes_estatisticos.json")
 
 
-# ── PARTE 4: Gráficos ────────────────────────────────────────────────────────
+
 print("\n[4/6] Gerando gráficos...")
 
-# Estilo global dos gráficos
+
 plt.rcParams.update({
     "figure.facecolor": "white",
     "axes.facecolor":   "white",
@@ -186,7 +185,7 @@ plt.rcParams.update({
     "font.size":        11,
 })
 
-# FIGURA 1 — Boxplot de latência por modelo × cenário
+
 fig, axes = plt.subplots(1, 3, figsize=(15, 5), sharey=False)
 fig.suptitle("Distribuição de latência por cenário", fontsize=13, fontweight="normal")
 
@@ -197,7 +196,7 @@ for ax, cenario in zip(axes, ["A_Edge", "B_Cloud_ef", "C_Cloud_med"]):
     ]
     bp = ax.boxplot(dados, labels=["TinyBERT", "DistilBERT", "BERT-base"],
                     patch_artist=True, medianprops={"color": "black", "linewidth": 1.5})
-    # Colorir cada box com a cor do cenário
+
     for patch in bp["boxes"]:
         patch.set_facecolor(CORES_CENARIO[cenario])
         patch.set_alpha(0.7)
@@ -210,7 +209,7 @@ plt.savefig("figuras/fig1_boxplot_latencia.png", dpi=150, bbox_inches="tight")
 plt.close()
 print("  Salvo: figuras/fig1_boxplot_latencia.png")
 
-# FIGURA 2 — Barras: consumo energético real (kWh) por combinação
+
 fig, ax = plt.subplots(figsize=(12, 5))
 modelos_ordem = ["TinyBERT", "DistilBERT", "BERT-base"]
 cenarios_ordem = ["A_Edge", "B_Cloud_ef", "C_Cloud_med"]
@@ -223,7 +222,7 @@ for i, cenario in enumerate(cenarios_ordem):
         if len(tabela[(tabela.modelo == m) & (tabela.cenario == cenario)]) > 0 else 0
         for m in modelos_ordem
     ]
-    # Converte kWh para Wh para números mais legíveis no gráfico
+
     valores_wh = [v * 1000 for v in valores]
     ax.bar(x + i * largura, valores_wh, largura,
            label=cenario.replace("_", " "),
@@ -239,7 +238,7 @@ plt.savefig("figuras/fig2_consumo_energetico.png", dpi=150, bbox_inches="tight")
 plt.close()
 print("  Salvo: figuras/fig2_consumo_energetico.png")
 
-# FIGURA 3 — Pizzas: distribuição de emoções previstas por modelo (Cenário A)
+
 fig, axes = plt.subplots(1, 3, figsize=(15, 5))
 fig.suptitle("Distribuição de emoções previstas — Cenário A (Edge)", fontsize=13)
 
@@ -257,7 +256,7 @@ plt.savefig("figuras/fig3_distribuicao_emotions.png", dpi=150, bbox_inches="tigh
 plt.close()
 print("  Salvo: figuras/fig3_distribuicao_emotions.png")
 
-# FIGURA 4 — Matrizes de confusão por modelo (Cenário A)
+
 fig, axes = plt.subplots(1, 3, figsize=(18, 5))
 fig.suptitle("Matrizes de confusão — Cenário A (Edge)", fontsize=13)
 
@@ -282,9 +281,7 @@ plt.savefig("figuras/fig4_matrizes_confusao.png", dpi=150, bbox_inches="tight")
 plt.close()
 print("  Salvo: figuras/fig4_matrizes_confusao.png")
 
-# FIGURA 5 — Gráfico de bolhas: trade-off completo (latência × acurácia × kWh)
-# Cada bolha = 1 combinação modelo × cenário
-# Eixo X = latência, Eixo Y = acurácia, Tamanho = kWh, Cor = cenário
+
 fig, ax = plt.subplots(figsize=(10, 6))
 
 for _, row in tabela.iterrows():
@@ -298,7 +295,7 @@ for _, row in tabela.iterrows():
         textcoords="offset points", xytext=(8, 4), fontsize=9
     )
 
-# Legenda manual para os cenários
+# Legenda 
 for cenario, cor in CORES_CENARIO.items():
     ax.scatter([], [], color=cor, s=80,
                label=cenario.replace("_", " "), alpha=0.85)
@@ -312,18 +309,17 @@ plt.savefig("figuras/fig5_tradeoff_bolhas.png", dpi=150, bbox_inches="tight")
 plt.close()
 print("  Salvo: figuras/fig5_tradeoff_bolhas.png")
 
-# FIGURA 6 — Análise de sensibilidade do PUE
+
 # Varia PUE de 1.0 a 2.0 e mostra como o custo muda para cada modelo
 fig, ax = plt.subplots(figsize=(10, 5))
 
 pue_range = np.arange(1.0, 2.05, 0.1)  # de 1.0 a 2.0 em passos de 0.1
 
 for modelo in modelos_ordem:
-    # Pega o kWh bruto do Cenário B (sem PUE aplicado)
     row_b = tabela[(tabela.modelo == modelo) & (tabela.cenario == "B_Cloud_ef")]
     if len(row_b) > 0:
         kwh_bruto = row_b["kwh"].values[0] / 1.1  # remove o PUE 1.1 para obter bruto
-        custos_cloud = [kwh_bruto * pue * 1000 for pue in pue_range]  # em Wh
+        custos_cloud = [kwh_bruto * pue * 1000 for pue in pue_range]  
         ax.plot(pue_range, custos_cloud,
                 color=CORES_MODELO[modelo], label=f"{modelo} (Cloud)",
                 linewidth=2)
@@ -331,7 +327,7 @@ for modelo in modelos_ordem:
     # Custo do Edge é fixo (PUE = 1.0, não muda com o eixo X)
     row_a = tabela[(tabela.modelo == modelo) & (tabela.cenario == "A_Edge")]
     if len(row_a) > 0:
-        custo_edge = row_a["kwh"].values[0] * 1000  # em Wh
+        custo_edge = row_a["kwh"].values[0] * 1000  
         ax.axhline(y=custo_edge,
                    color=CORES_MODELO[modelo], linestyle="--",
                    alpha=0.6, label=f"{modelo} (Edge)")
@@ -348,7 +344,6 @@ plt.close()
 print("  Salvo: figuras/fig6_sensibilidade_pue.png")
 
 
-# ── PARTE 5: Relatório por emoção ─────────────────────────────────────────────
 print("\n[5/6] Relatórios de classificação por emoção...")
 
 for modelo in modelos_ordem:
@@ -358,21 +353,32 @@ for modelo in modelos_ordem:
             continue
         y_real = subset["emocao_real"].map(LABEL_MAP).fillna(-1).astype(int)
         y_pred = subset["emocao_pred"].map(LABEL_MAP).fillna(-1).astype(int)
+
+        mask = (y_real != -1) & (y_pred != -1)
+        y_real = y_real[mask]
+        y_pred = y_pred[mask]
+
+        if len(y_real) == 0:
+            print(f"  AVISO: sem dados válidos para {modelo} | {cenario}")
+            continue
+
         relatorio = classification_report(
             y_real, y_pred,
+            labels=list(range(6)),        # força exatamente as 6 classes
             target_names=emotions,
             zero_division=0
         )
-        caminho = f"resultados/resumos/relatorio_{modelo}_{cenario}.txt"
+
+        caminho = f"{pasta_resultado}/relatorio_{modelo}_{cenario}.txt"
         with open(caminho, "w", encoding="utf-8") as f:
             f.write(f"Modelo: {modelo} | Cenário: {cenario}\n")
+            f.write(f"Amostras válidas: {len(y_real)}\n")
             f.write("=" * 50 + "\n")
             f.write(relatorio)
 
 print("  Relatórios salvos em resultados/resumos/")
 
 
-# ── PARTE 6: Resumo final para o resumo do artigo ────────────────────────────
 print("\n[6/6] Resumo final — números para o artigo...")
 
 print("\n  === NÚMEROS PARA PREENCHER O RESUMO ===")
@@ -389,7 +395,7 @@ print(f"\n  Menor custo energético: {menor_custo['modelo']} no {menor_custo['ce
 print(f"    kWh real: {menor_custo['kwh']:.8f}")
 print(f"    CO2: {menor_custo['co2']:.6f} g")
 
-# Diferença percentual B vs C (mesmo modelo, PUE diferente)
+# Diferença percentual B vs C 
 for modelo in modelos_ordem:
     row_b = tabela[(tabela.modelo == modelo) & (tabela.cenario == "B_Cloud_ef")]
     row_c = tabela[(tabela.modelo == modelo) & (tabela.cenario == "C_Cloud_med")]
@@ -397,7 +403,7 @@ for modelo in modelos_ordem:
         diff = (row_c["kwh"].values[0] - row_b["kwh"].values[0]) / row_b["kwh"].values[0] * 100
         print(f"\n  {modelo} — Cloud médio vs Cloud eficiente: +{diff:.1f}% de custo energético")
 
-# Ponto de cruzamento Edge vs Cloud (TinyBERT — modelo mais leve)
+# Ponto de cruzamento Edge vs Cloud
 print("\n  Análise de cruzamento (PUE crítico):")
 for modelo in modelos_ordem:
     row_a = tabela[(tabela.modelo == modelo) & (tabela.cenario == "A_Edge")]
@@ -405,11 +411,72 @@ for modelo in modelos_ordem:
     if len(row_a) > 0 and len(row_b) > 0:
         custo_edge  = row_a["kwh"].values[0]
         kwh_bruto_b = row_b["kwh"].values[0] / 1.1
-        # PUE crítico: custo_edge = kwh_bruto_b × PUE_critico
+
         pue_critico = custo_edge / kwh_bruto_b if kwh_bruto_b > 0 else None
         if pue_critico:
             print(f"  {modelo}: PUE crítico ≈ {pue_critico:.2f}")
             print(f"    (acima desse PUE, Edge é mais eficiente que Cloud)")
+
+print("\n=== EXTRAPOLAÇÃO DE ESCALA ===\n")
+
+
+VOLUMES = {
+    "Por hora (sistema médio)":     3_600,       # 1 req/segundo
+    "Por dia (sistema médio)":      86_400,       # 1 req/segundo
+    "Por mês (sistema médio)":      2_592_000,    # 1 req/segundo
+    "Por dia (sistema grande)":     1_000_000,    # ~11 req/segundo
+    "Por mês (sistema grande)":     30_000_000,   # ~11 req/segundo
+}
+
+
+for _, row in tabela.iterrows():
+    custo_por_amostra_kwh = row["kwh"] / 1000  # kWh por inferência individual
+    custo_por_amostra_wh  = custo_por_amostra_kwh * 1000
+    co2_por_amostra_g     = custo_por_amostra_kwh * 82
+
+    print(f"{'='*55}")
+    print(f"Modelo: {row['modelo']} | Cenário: {row['cenario']} | PUE: {PUE_MAP.get(row['cenario'], "N/A")}")
+    print(f"  Custo por inferência: {custo_por_amostra_wh:.6f} Wh | {co2_por_amostra_g*1000:.4f} mgCO₂")
+    print()
+
+    for descricao, volume in VOLUMES.items():
+        kwh_total  = custo_por_amostra_kwh * volume
+        wh_total   = kwh_total * 1000
+        co2_gramas = kwh_total * 82
+        co2_kg     = co2_gramas / 1000
+        # Custo financeiro — R$ 0,90/kWh (tarifa industrial Brasil 2024)
+        custo_brl  = kwh_total * 0.90
+
+        print(f"  {descricao}:")
+        print(f"    {volume:>12,} inferências → {wh_total:.3f} Wh | "
+              f"CO₂: {co2_gramas:.2f}g | R$ {custo_brl:.4f}")
+    print()
+
+
+busca_google_wh = 0.3
+for _, row in tabela.iterrows():
+    equivalente = (row["kwh"] * 1000 * 1_000_000) / busca_google_wh
+    print(f"{row['modelo']} | {row['cenario']}: "
+          f"equivale a {equivalente:.0f} buscas no Google por 1M de inferências")
+    
+# Mostra o impacto real de escolher um DC ineficiente
+for modelo in tabela["modelo"].unique():
+    b = tabela[(tabela.modelo == modelo) & (tabela.cenario == "B_Cloud_ef")]["co2"].values[0]
+    c = tabela[(tabela.modelo == modelo) & (tabela.cenario == "C_Cloud_med")]["co2"].values[0]
+    diff_pct = (c - b) / b * 100
+    diff_g   = c - b
+    print(f"{modelo}: DC ineficiente gera +{diff_pct:.1f}% de CO₂ "
+          f"(+{diff_g:.4f}g por 1000 inferências)")
+
+
+vol_anual = 1_000_000 * 365
+for _, row in tabela.iterrows():
+    kwh_anual  = (row["kwh"] / 1000) * vol_anual
+    co2_kg     = kwh_anual * 82 / 1000
+    custo_brl  = kwh_anual * 0.90
+    print(f"{row['modelo']} | {row['cenario']}:")
+    print(f"  Anual: {kwh_anual:.2f} kWh | "
+          f"CO₂: {co2_kg:.2f} kg | R$ {custo_brl:.2f}")
 
 print("\n" + "=" * 60)
 print("ANÁLISE CONCLUÍDA")

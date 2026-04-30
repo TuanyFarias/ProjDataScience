@@ -3,7 +3,7 @@ from transformers import pipeline
 
 dataset = load_dataset("dair-ai/emotion", split="test")
 
-amostras = dataset.select(range(300))
+amostras = dataset.select(range(1000))
 textos = amostras["text"]
 labels = amostras["label"]
 

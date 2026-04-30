@@ -2,16 +2,16 @@
   "cenario": "A_Edge",
   "modelo": "BERT-base",
   "pue": 1.0,
-  "acuracia": 0.93,
-  "f1_macro": 0.8618,
-  "kwh_real": 1.803e-05,
-  "co2_gramas": 0.001479,
+  "acuracia": 0.929,
+  "f1_macro": 0.8889,
+  "kwh_real": 4.459e-05,
+  "co2_gramas": 0.003657,
   "dist_emocoes": {
-    "joy": 32.7,
-    "sadness": 30.0,
-    "anger": 15.3,
-    "fear": 14.0,
-    "love": 6.0,
-    "surprise": 2.0
+    "joy": 34.2,
+    "sadness": 29.3,
+    "anger": 13.2,
+    "fear": 13.0,
+    "love": 7.7,
+    "surprise": 2.6
   }
 }

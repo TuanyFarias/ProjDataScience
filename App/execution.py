@@ -1,10 +1,10 @@
 from datasets import load_dataset
-from src. data_export.pipeline import rodar_cenario
+from src.data_export.pipeline import rodar_cenario
 from src.data_export.save import salvar_resultado
 import pandas as pd
 
 dataset = load_dataset("dair-ai/emotion", split="test")
-amostras = dataset.select(range(300))
+amostras = dataset.select(range(1000))
 textos = amostras["text"]
 labels = amostras["label"]
 
