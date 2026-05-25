@@ -1,0 +1,18 @@
+{
+  "cenario": "B_Cloud_ef",
+  "modelo": "DistilBERT",
+  "pue": 1.1,
+  "acuracia": 0.8373,
+  "f1_macro": 0.6937,
+  "kwh_real": 2.868e-05,
+  "co2_gramas": 0.002352,
+  "dist_emocoes": {
+    "joy": 38.4,
+    "sadness": 30.2,
+    "anger": 15.0,
+    "fear": 11.2,
+    "surprise": 4.8,
+    "neutral": 0.3,
+    "disgust": 0.1
+  }
+}

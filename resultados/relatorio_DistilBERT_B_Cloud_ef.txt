@@ -1,0 +1,15 @@
+Modelo: DistilBERT | Cenário: B_Cloud_ef
+Amostras válidas: 996
+==================================================
+              precision    recall  f1-score   support
+
+     sadness       0.89      0.92      0.90       295
+         joy       0.82      0.94      0.88       335
+        love       0.00      0.00      0.00        83
+       anger       0.83      0.91      0.87       138
+        fear       0.88      0.86      0.87       115
+    surprise       0.52      0.83      0.64        30
+
+    accuracy                           0.84       996
+   macro avg       0.66      0.74      0.69       996
+weighted avg       0.77      0.84      0.80       996

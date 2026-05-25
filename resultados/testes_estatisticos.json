@@ -1,0 +1,18 @@
+{
+  "mw_BERT-base_A_vs_B": {
+    "U": 484838.5,
+    "p": 0.2404
+  },
+  "mw_DistilBERT_A_vs_B": {
+    "U": 441006.0,
+    "p": 0.0
+  },
+  "mw_TinyBERT_A_vs_B": {
+    "U": 493616.0,
+    "p": 0.6211
+  },
+  "spearman_acuracia_kwh": {
+    "rho": 0.474,
+    "p": 0.197
+  }
+}
