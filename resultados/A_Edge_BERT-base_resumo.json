@@ -4,8 +4,8 @@
   "pue": 1.0,
   "acuracia": 0.929,
   "f1_macro": 0.8889,
-  "kwh_real": 4.459e-05,
-  "co2_gramas": 0.003657,
+  "kwh_real": 4.026e-05,
+  "co2_gramas": 0.003302,
   "dist_emocoes": {
     "joy": 34.2,
     "sadness": 29.3,

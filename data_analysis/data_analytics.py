@@ -49,8 +49,8 @@ print("=" * 60)
 # Carregar e consolidar os CSVs 
 
 print("\n[1/6] Carregando CSVs...")
-pasta_resultado = ("../resultados")
-arquivos = glob.glob("../resultados/*.csv")
+pasta_resultado = ("./resultados")
+arquivos = glob.glob("./resultados/*.csv")
 
 if not arquivos:
     print("ERRO: Nenhum CSV encontrado em resultados/")
@@ -168,7 +168,7 @@ print(f"  rho={corr:.3f}, p={p_corr:.4f}")
 resultados_stat["spearman_acuracia_kwh"] = {"rho": round(corr, 3), "p": round(p_corr, 4)}
 
 
-with open("../resultados/testes_estatisticos.json", "w") as f:
+with open("./resultados/testes_estatisticos.json", "w") as f:
     json.dump(resultados_stat, f, indent=2, ensure_ascii=False)
 print("\n  Salvo: resultados/resumos/testes_estatisticos.json")
 
